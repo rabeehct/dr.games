@@ -101,6 +101,7 @@ view.onsubmit=async e=>{
 view.onclick=async e=>{
  const b=e.target.closest('button');if(!b)return;const x=b.dataset,find=id=>games.find(g=>g.id==id);
  if(x.cat){cat=x.cat;return home()}
+<div class="game-card"><img src="offroad.jpg" alt="Offroad Game"><h3>Offroad Game</h3><button onclick="play({title:'Offroad Game'})">Play now</button></div>
  if('germ' in x){view.innerHTML='<h2 class="w">Germ Tap</h2><iframe sandbox="allow-scripts" src="germ-tap.html"></iframe>';return}
  if(x.play)return play(find(x.play));
  let p;
@@ -116,4 +117,3 @@ $('#logo').onclick=home;$('#q').oninput=home;$('#bs').onclick=submitForm;
 $('#bl').onclick=()=>me?dash():login();
 load();
 </script></body></html>
-<div class="game-card"><img src="offroad.jpg" alt="Offroad Game"><h3>Offroad Game</h3><button onclick="play({title:'Offroad Game'})">Play now</button></div>
