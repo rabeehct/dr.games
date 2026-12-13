@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dr.games - Free online games</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--c:#2b3fd6;--y:#ffd23f}*{box-sizing:border-box}
+body{margin:0;background:var(--c);font:500 16px Nunito,sans-serif;color:#14183a;min-height:100vh}
+header,main,footer{max-width:1200px;margin:auto;padding:16px}
+header{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+h1{font:44px 'Lilita One',sans-serif;color:#fff;margin:0 auto 0 0;cursor:pointer}
+#tag,footer,.w{color:#fff}h2{font:28px 'Lilita One',sans-serif;margin:8px 0}
+button,input,select,textarea{font:inherit;border-radius:12px;border:2px solid #cfd4f5;padding:10px 14px}
+button{background:var(--y);border:0;font-weight:800;cursor:pointer}
+:focus-visible{outline:3px solid #ff5d73}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));grid-auto-flow:dense;gap:14px}
+.tile{aspect-ratio:1;border-radius:20px;background:#fff center/cover;border:4px solid #fff;position:relative;overflow:hidden;padding:0}
+.tile:nth-child(7n+1){grid-area:span 2/span 2}.tile:hover{border-color:var(--y)}
+.tile span{position:absolute;inset:auto 0 0;background:#fff;padding:6px}
+.box{background:#fff;border-radius:20px;padding:20px;margin-bottom:16px}
+.box form{display:grid;gap:10px;max-width:460px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 0;border-bottom:1px solid #e4e7fb}.row b{margin-right:auto;overflow-wrap:anywhere}
+iframe{width:100%;height:75vh;border:0;border-radius:16px;background:#000}
+
+body{background:radial-gradient(circle at 15% 0,#ffffff30,transparent 45%),linear-gradient(var(--c),#0b1140 900px) var(--c);background-attachment:fixed}
+header{position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
+#logo{color:var(--y);text-shadow:0 4px 0 #0005}
+#q{border-radius:99px;min-width:220px}button{border-radius:99px;transition:transform .15s;box-shadow:0 4px 0 #0003}
+button:hover{transform:translateY(-2px)}
+.hero{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;background:linear-gradient(120deg,#ff5d73,#8b3fe0);border-radius:28px;padding:32px;color:#fff;margin-bottom:18px}
+.hero h2{font-size:clamp(32px,6vw,56px);margin:0}.hero b{font-size:90px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 16px}
+.chips button{background:#ffffff22;color:#fff;white-space:nowrap}.chips button.on{background:var(--y);color:#14183a}
+.tile{border:0;background-color:#5b6cf0;border-radius:24px;box-shadow:0 8px 20px #0005}
+.tile:nth-child(3n+2){background-color:#f0662f}.tile:nth-child(3n){background-color:#0fa888}
+.tile:hover{transform:translateY(-6px) scale(1.03)}.tile span{font-weight:800;background:#fffffff0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><h1 id="logo">Dr.games</h1><input id="q" placeholder="Search games"><button id="bs">List your game</button><button id="bl">Log in</button></header>
+<main><p id="tag"></p><div id="view"></div></main>
+<footer>Dr.games</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// Supabase Project Settings > API
+const URL_="https://lxxeofwuwsxknuuabpgl.supabase.co", KEY="sb_publishable_OyIy8IE-9zCx7D4TaJDnow_p3HdDBAz";
+const $=s=>document.querySelector(s), view=$('#view');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let cat='All';
+let db,me=null,role=null,games=[],cfg={name:'Dr.games',tagline:'Free games. No downloads. Just play.',color:'#2b3fd6'};
+
+async function load(){
+ if(!URL_.startsWith('https')){view.innerHTML='<div class="box">Setup needed: add your Supabase URL and key in index.html.</div>';return}
+ db=db||supabase.createClient(URL_,KEY);
+ me=(await db.auth.getUser()).data.user;
+ role=me?(await db.from('profiles').select('role').eq('id',me.id).single()).data?.role:null;
+ cfg=(await db.from('settings').select().single()).data||cfg;
+ games=(await db.from('games').select().order('id',{ascending:false})).data||[];
+ $('#logo').textContent=document.title=cfg.name;$('#tag').textContent=cfg.tagline;
+ document.documentElement.style.setProperty('--c',cfg.color);
+ $('#bl').textContent=me?'Dashboard':'Log in';home();
+}
+function home(){
+ const q=$('#q').value.toLowerCase();
+ const list=games.filter(g=>g.status=='live'&&(g.title+g.category).toLowerCase().includes(q));
+ const cats=['All',...new Set(games.filter(g=>g.status=='live').map(g=>g.category))];
+ const shown=list.filter(g=>cat=='All'||g.category==cat);
+ const top=`<div class="hero"><div><h2>Play Germ Tap</h2><p>Pop the germs, save the cells.</p><button data-germ>Play now</button></div><b aria-hidden="true">🦠</b></div><div class="chips">${cats.map(c=>`<button data-cat="${esc(c)}" class="${c==cat?'on':''}">${esc(c)}</button>`).join('')}</div>`;
+ view.innerHTML=top+(shown.length?'<div id="grid">'+shown.map(g=>`<button class="tile" data-play="${g.id}"><span>${esc(g.title)}</span></button>`).join('')+'</div>':'<h2 class="w">More games coming soon</h2>');
+ view.querySelectorAll('.tile').forEach((t,i)=>{if(shown[i].thumb)t.style.backgroundImage=`url("${encodeURI(shown[i].thumb)}")`});
+}
+function play(g){
+ view.innerHTML=`<h2 class="w">${esc(g.title)}</h2><iframe sandbox="allow-scripts allow-same-origin allow-pointer-lock" allow="fullscreen; gamepad" allowfullscreen></iframe><p><button id="full">Full screen</button></p>`;
+ const f=view.querySelector('iframe');
+ if(new URL(g.url).origin!==location.origin)f.src=g.url;
+ $('#full').onclick=()=>f.requestFullscreen();
+}
+const field=(n,p,t='text',req='required')=>`<input name="${n}" type="${t}" placeholder="${p}" ${req}>`;
+function submitForm(){view.innerHTML=`<div class="box"><h2>List your game</h2><p>Tell us about your game. We will reply by email.</p><form id="rf">${field('company','Company or your name')}${field('email','Email','email')}<textarea name="message" placeholder="Game link and details" required></textarea><button>Send request</button></form></div>`}
+function login(){view.innerHTML=`<div class="box"><h2>Log in</h2><form id="lf">${field('email','Email','email')}${field('password','Password','password')}<button value="in">Log in</button><button value="up">Create account</button></form></div>`}
+async function dash(){
+ const mine=games.filter(g=>role=='admin'||g.owner==me.id);
+ let h=`<div class="box"><h2>Dashboard</h2><p>${esc(me.email)} (${role})</p><button data-out>Log out</button></div>`;
+ if(role=='user')h+='<div class="box">Ask the site admin for permission to add games.</div>';
+ else h+=`<div class="box"><h2>Add a game</h2><form id="gf">${field('title','Game name')}${field('category','Category')}${field('url','Game link (https://)','url')}${field('thumb','Image link (optional)','url','')}<button>Add game</button></form></div><div class="box"><h2>Games</h2>`+mine.map(g=>`<div class="row"><b>${esc(g.title)} (${g.status})</b>${role=='admin'?`<button data-toggle="${g.id}">${g.status=='live'?'Hide':'Approve'}</button><button data-ren="${g.id}">Rename</button>`:''}<button data-del="${g.id}">Delete</button></div>`).join('')+'</div>';
+ if(role=='admin'){
+  const users=(await db.from('profiles').select()).data||[], reqs=(await db.from('requests').select()).data||[];
+  h+=`<div class="box"><h2>Who can add games</h2>`+users.filter(u=>u.role!='admin').map(u=>`<div class="row"><b>${esc(u.email)}</b><button data-user="${u.id}" data-role="${u.role=='dev'?'user':'dev'}">${u.role=='dev'?'Remove access':'Give access'}</button></div>`).join('')+'</div>';
+  h+='<div class="box"><h2>Company requests</h2>'+reqs.map(r=>`<div class="row"><b>${esc(r.company)} - ${esc(r.email)}<br>${esc(r.message)}</b><button data-rq="${r.id}">Delete</button></div>`).join('')+'</div>';
+  h+=`<div class="box"><h2>Edit website</h2><form id="sf">${field('name','Site name')}${field('tagline','Tagline')}${field('color','Background color','color')}<button>Save changes</button></form></div>`;
+ }
+ view.innerHTML=h;
+ const s=$('#sf');if(s)['name','tagline','color'].forEach(k=>s[k].value=cfg[k]);
+}
+async function run(p){const {error}=await p;if(error)alert(error.message);return !error}
+view.onsubmit=async e=>{
+ e.preventDefault();if(!db)return;
+ const f=e.target,d=Object.fromEntries(new FormData(f));
+ if(f.id=='rf'){if(await run(db.from('requests').insert(d))){f.reset();alert('Request sent')}}
+ if(f.id=='lf'){const up=e.submitter.value=='up';if(await run(up?db.auth.signUp(d):db.auth.signInWithPassword(d))){if(up)alert('Account created. Check your email if asked, then log in.');await load();if(me)dash()}}
+ if(f.id=='gf'){if(await run(db.from('games').insert({...d,status:role=='admin'?'live':'pending'}))){await load();dash()}}
+ if(f.id=='sf'){if(await run(db.from('settings').update(d).eq('id',1))){await load();dash()}}
+};
+view.onclick=async e=>{
+ const b=e.target.closest('button');if(!b)return;const x=b.dataset,find=id=>games.find(g=>g.id==id);
+ if(x.cat){cat=x.cat;return home()}
+ if('germ' in x){view.innerHTML='<h2 class="w">Germ Tap</h2><iframe sandbox="allow-scripts" src="germ-tap.html"></iframe>';return}
+ if(x.play)return play(find(x.play));
+ let p;
+ if('out' in x){await db.auth.signOut();return load()}
+ if(x.toggle)p=db.from('games').update({status:find(x.toggle).status=='live'?'pending':'live'}).eq('id',x.toggle);
+ if(x.ren){const t=prompt('New name',find(x.ren).title);if(t)p=db.from('games').update({title:t}).eq('id',x.ren)}
+ if(x.del&&confirm('Delete this game?'))p=db.from('games').delete().eq('id',x.del);
+ if(x.user)p=db.from('profiles').update({role:x.role}).eq('id',x.user);
+ if(x.rq)p=db.from('requests').delete().eq('id',x.rq);
+ if(p&&await run(p)){await load();dash()}
+};
+$('#logo').onclick=home;$('#q').oninput=home;$('#bs').onclick=submitForm;
+$('#bl').onclick=()=>me?dash():login();
+load();
+</script></body></html>
+<div class="game-card"><img src="offroad.jpg" alt="Offroad Game"><h3>Offroad Game</h3><button onclick="play({title:'Offroad Game'})">Play now</button></div>

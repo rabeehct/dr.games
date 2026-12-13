@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Germ Tap</title>
+<meta name="claude:search" content="A tapping arcade game where you pop falling germs and leave the red blood cells alone. It gets faster over time and keeps your best score. Works with touch or mouse.">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);--bg:#0f2a5c}
+html,body{height:100%;margin:0}body{background:var(--bg);display:flex;justify-content:center}
+canvas{width:100%;max-width:480px;height:100%;touch-action:none;cursor:crosshair;background:#163a7d}
+</style></head><body><canvas id="c" aria-label="Germ Tap game"></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let W,H,items,score,lives,state='start',timer,last,best=0,ac;
+try{best=+localStorage.getItem('germBest')||0}catch(e){}
+function size(){W=c.width=c.clientWidth;H=c.height=c.clientHeight}
+addEventListener('resize',size);size();
+function beep(f){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.08)}catch(e){}}
+function reset(){items=[];score=0;lives=3;timer=0;state='play'}
+function hurt(){beep(150);if(--lives<=0){state='over';if(score>best){best=score;try{localStorage.setItem('germBest',best)}catch(e){}}}}
+c.onpointerdown=e=>{
+ if(state!='play')return reset();
+ const r=c.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+ for(let i=items.length-1;i>=0;i--){const o=items[i];if(Math.hypot(o.x-px,o.y-py)<o.r+10){items.splice(i,1);if(o.good)hurt();else{score++;beep(600)}return}}
+};
+function text(t,y,s,col='#fff'){x.fillStyle=col;x.font=`bold ${s}px system-ui`;x.textAlign='center';x.fillText(t,W/2,y)}
+function draw(o,t){
+ x.save();x.translate(o.x,o.y);x.beginPath();
+ if(o.good){x.fillStyle='#ff5d73';x.arc(0,0,o.r,0,7);x.fill();x.fillStyle='#c73a52';x.beginPath();x.arc(0,0,o.r*.45,0,7);x.fill()}
+ else{x.rotate(t/600);for(let i=0;i<20;i++){const a=i*Math.PI/10,d=i%2?o.r*.75:o.r*1.15;x.lineTo(Math.cos(a)*d,Math.sin(a)*d)}x.fillStyle='#8ee05a';x.fill();x.rotate(-t/600);x.fillStyle='#14361a';for(const s of[-1,1]){x.beginPath();x.arc(s*o.r*.28,-3,4,0,7);x.fill()}x.fillRect(-o.r*.3,o.r*.25,o.r*.6,3)}
+ x.restore();
+}
+function loop(t){
+ const dt=Math.min((t-(last||t))/1000,.05);last=t;x.clearRect(0,0,W,H);
+ if(state=='play'){
+  if((timer-=dt)<=0){timer=Math.max(.35,1-score*.012);const r=26+Math.random()*10;items.push({x:r+Math.random()*(W-2*r),y:-r,r,good:Math.random()<.22,v:110+score*4+Math.random()*50})}
+  for(let i=items.length-1;i>=0;i--){const o=items[i];o.y+=o.v*dt;if(o.y-o.r>H){items.splice(i,1);if(!o.good)hurt()}}
+  items.forEach(o=>draw(o,t));
+  text(`Score ${score}    Lives ${'♥'.repeat(Math.max(lives,0))}`,34,20);
+ }else{
+  text(state=='start'?'Germ Tap':'Game over',H*.35,44,'#ffd23f');
+  if(state=='over')text(`Score ${score}`,H*.45,28);
+  else{text('Pop the green germs.',H*.45,20);text('Don’t touch the red cells.',H*.5,20)}
+  text(`Best ${best}`,H*.6,20);text('Tap to play',H*.7,24,'#ffd23f');
+ }
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script></body></html>
